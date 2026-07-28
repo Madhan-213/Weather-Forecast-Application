@@ -1,0 +1,71 @@
+/* ==========================================================================
+   WEATHER FORECAST APPLICATION - ANIMATIONS & WEATHER EFFECTS
+   ========================================================================== */
+
+/* Fade In Up Entrance Animation */
+.animate-fade-in {
+    animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.delay-1 { animation-delay: 0.1s; }
+.delay-2 { animation-delay: 0.2s; }
+.delay-3 { animation-delay: 0.3s; }
+.delay-4 { animation-delay: 0.4s; }
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Pulsing Weather Condition Glow */
+.pulse-glow {
+    animation: pulseGlow 3s infinite alternate;
+}
+
+@keyframes pulseGlow {
+    0% {
+        box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
+    }
+    100% {
+        box-shadow: 0 0 35px rgba(99, 102, 241, 0.6);
+    }
+}
+
+/* Shimmer Loading Effect */
+.shimmer {
+    background: linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0.03) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.8s infinite;
+}
+
+@keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+/* Floating Cloud Animations */
+.cloud-float-slow {
+    animation: cloudFloat 25s linear infinite;
+}
+
+@keyframes cloudFloat {
+    0% { transform: translateX(-10%); }
+    50% { transform: translateX(10%); }
+    100% { transform: translateX(-10%); }
+}
+
+/* Lightning Flash Animation for Thunderstorms */
+.lightning-flash {
+    animation: lightning 7s infinite;
+}
+
+@keyframes lightning {
+    0%, 92%, 94%, 96%, 100% { opacity: 0; }
+    93%, 95% { opacity: 0.85; background: rgba(255, 255, 255, 0.3); }
+}

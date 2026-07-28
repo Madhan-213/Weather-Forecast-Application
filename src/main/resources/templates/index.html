@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${weather.cityName} + ' Weather - SkyCastPro'">London Weather - SkyCastPro</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link th:href="@{/css/styles.css}" rel="stylesheet">
+    <link th:href="@{/css/animations.css}" rel="stylesheet">
+</head>
+<body th:data-weather-theme="${weather.backgroundTheme}" th:data-active-city="${weather.cityName}">
+
+<!-- Background Dynamic Particles Canvas -->
+<canvas id="weather-canvas"></canvas>
+
+<!-- Loading Overlay -->
+<div id="global-loading-spinner" class="loading-overlay">
+    <div class="spinner-custom mb-3"></div>
+    <div class="h5 font-weight-bold text-white">Fetching Live Weather Data...</div>
+    <div class="small text-muted">Connecting to SkyCastPro Services</div>
+</div>
+
+<div class="app-wrapper">
+    <!-- Navbar Fragment -->
+    <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+    <!-- Main Container -->
+    <main class="container my-4">
+        <!-- Demo Mode Notice Badge (If API Key is demo) -->
+        <div th:if="${weather.isDemoData}" class="alert alert-info border-0 glass-panel d-flex align-items-center gap-3 mb-4 animate-fade-in">
+            <i class="fa-solid fa-circle-info fs-3 text-info"></i>
+            <div>
+                <strong>Interactive Demo Data Mode Active</strong> - Real-time API key not configured or demo key selected. Showing complete realistic simulated weather metrics for <strong><span th:text="${weather.cityName}">City</span></strong>.
+            </div>
+        </div>
+
+        <!-- Weather Alerts Banner -->
+        <div th:each="alert : ${weather.alerts}" class="alert alert-warning border-0 glass-panel d-flex align-items-center gap-3 mb-4 animate-fade-in">
+            <i class="fa-solid fa-triangle-exclamation fs-3 text-warning"></i>
+            <div>
+                <strong th:text="${alert.title}">Severe Thunderstorm Alert</strong>: 
+                <span th:text="${alert.description}">Strong winds expected.</span>
+                <span class="badge bg-dark ms-2" th:text="${alert.effectiveTime}">Effective now</span>
+            </div>
+        </div>
+
+        <!-- Recent Searches & Favorites Pills Bar -->
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+            <div id="recent-searches-container" class="d-flex flex-wrap gap-2"></div>
+            <div id="favorite-cities-container" class="d-flex flex-wrap gap-2 ms-auto"></div>
+        </div>
+
+        <!-- TOP DASHBOARD ROW -->
+        <div class="row g-4 mb-4">
+            <!-- Hero Weather Card -->
+            <div class="col-lg-7">
+                <div class="hero-weather-card animate-fade-in delay-1 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <!-- Location & Actions Bar -->
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h1 class="display-5 fw-bold mb-0">
+                                    <span th:text="${weather.cityName}">London</span>
+                                    <span class="fs-4 text-muted ms-2" th:text="${weather.countryName}">GB</span>
+                                </h1>
+                                <p class="text-muted mb-0">
+                                    <i class="fa-regular fa-calendar me-1"></i> <span th:text="${weather.currentDate}">Monday, Jul 27</span>
+                                    &bull; Updated <span th:text="${weather.lastUpdatedTime}">08:30 AM</span>
+                                </p>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button id="btn-favorite-toggle" class="btn-toggle-custom">
+                                    <i class="fa-regular fa-star"></i> Favorite
+                                </button>
+                                <button id="refresh-weather-btn" class="btn-toggle-custom" title="Refresh Data">
+                                    <i class="fa-solid fa-rotate-right"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Main Temp & Icon Display -->
+                        <div class="d-flex align-items-center justify-content-between my-4">
+                            <div>
+                                <div class="hero-temp-display">
+                                    <span th:if="${activeUnit == 'F'}" th:text="${weather.tempF}">72</span>
+                                    <span th:unless="${activeUnit == 'F'}" th:text="${weather.tempC}">22</span>°
+                                </div>
+                                <div class="h4 mb-1 text-capitalize fw-semibold" th:text="${weather.weatherDescription}">Scattered Clouds</div>
+                                <div class="text-muted">
+                                    Feels like 
+                                    <strong class="text-white">
+                                        <span th:if="${activeUnit == 'F'}" th:text="${weather.feelsLikeF}">74</span>
+                                        <span th:unless="${activeUnit == 'F'}" th:text="${weather.feelsLikeC}">23</span>°
+                                    </strong>
+                                    &bull; High: 
+                                    <span th:if="${activeUnit == 'F'}" th:text="${weather.maxTempF}">78</span>
+                                    <span th:unless="${activeUnit == 'F'}" th:text="${weather.maxTempC}">26</span>°
+                                    / Low: 
+                                    <span th:if="${activeUnit == 'F'}" th:text="${weather.minTempF}">64</span>
+                                    <span th:unless="${activeUnit == 'F'}" th:text="${weather.minTempC}">18</span>°
+                                </div>
+                            </div>
+
+                            <div class="text-center">
+                                <i th:class="'fa-solid ' + ${weather.fontAwesomeIcon} + ' hero-weather-icon text-accent'"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Weather Recommendation Bar -->
+                    <div class="glass-panel p-3 d-flex align-items-center gap-3 mt-3">
+                        <i class="fa-solid fa-lightbulb text-warning fs-4"></i>
+                        <div class="small" th:text="${weather.recommendation}">Pleasant weather conditions. Perfect time for outdoor activities!</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Air Quality & UV Highlight Panel -->
+            <div class="col-lg-5">
+                <div class="glass-panel p-4 h-100 d-flex flex-column justify-content-between animate-fade-in delay-2">
+                    <div>
+                        <h5 class="fw-bold mb-3"><i class="fa-solid fa-wind text-accent me-2"></i> Air Quality & UV Health Index</h5>
+                        
+                        <!-- AQI Card -->
+                        <div class="glass-card mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted font-weight-bold">Air Quality Index (AQI)</span>
+                                <span th:class="'badge ' + ${weather.airQuality.badgeClass} + ' px-3 py-2 fs-6'" th:text="${weather.airQuality.status}">Good</span>
+                            </div>
+                            <p class="small text-muted mb-2" th:text="${weather.airQuality.advice}">Air quality is acceptable for outdoor activities.</p>
+                            <div class="row text-center g-2 mt-2 pt-2 border-top border-secondary border-opacity-25">
+                                <div class="col-3">
+                                    <div class="text-muted extra-small">PM2.5</div>
+                                    <div class="fw-bold" th:text="${weather.airQuality.pm25}">12.4</div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="text-muted extra-small">PM10</div>
+                                    <div class="fw-bold" th:text="${weather.airQuality.pm10}">25.1</div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="text-muted extra-small">O3</div>
+                                    <div class="fw-bold" th:text="${weather.airQuality.o3}">45.0</div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="text-muted extra-small">NO2</div>
+                                    <div class="fw-bold" th:text="${weather.airQuality.no2}">18.2</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- UV Index Card -->
+                        <div class="glass-card">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted font-weight-bold">UV Radiation Index</span>
+                                <span class="fw-bold text-accent fs-5" th:text="${weather.uvIndex} + ' (' + ${weather.uvCategory} + ')'">4.2 (Moderate)</span>
+                            </div>
+                            <div class="progress mt-2" style="height: 8px; background: rgba(255,255,255,0.1);">
+                                <div class="progress-bar bg-warning" role="progressbar" th:style="'width: ' + ${weather.uvIndex * 9.0} + '%;'"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sunrise & Sunset Solar Arc -->
+                    <div class="mt-3 pt-3 border-top border-secondary border-opacity-25">
+                        <div class="d-flex justify-content-between align-items-center text-muted small">
+                            <div><i class="fa-solid fa-sun text-warning me-1"></i> Sunrise: <strong class="text-white" th:text="${weather.sunriseTime}">06:05 AM</strong></div>
+                            <div><i class="fa-solid fa-moon text-info me-1"></i> Sunset: <strong class="text-white" th:text="${weather.sunsetTime}">06:45 PM</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HOURLY FORECAST SECTION -->
+        <div class="glass-panel p-4 mb-4 animate-fade-in delay-3">
+            <h5 class="fw-bold mb-3"><i class="fa-regular fa-clock text-accent me-2"></i> Hourly Forecast</h5>
+            <div class="hourly-container">
+                <div th:each="hour : ${weather.hourlyForecast}" class="hourly-card">
+                    <div class="small text-muted mb-2" th:text="${hour.time}">12 PM</div>
+                    <i th:class="'fa-solid ' + ${hour.fontAwesomeIcon} + ' fs-3 my-2 text-accent'"></i>
+                    <div class="fw-bold fs-5">
+                        <span th:if="${activeUnit == 'F'}" th:text="${hour.tempF}">72</span>
+                        <span th:unless="${activeUnit == 'F'}" th:text="${hour.tempC}">22</span>°
+                    </div>
+                    <div class="small text-info mt-1" th:if="${hour.popPercent > 0}">
+                        <i class="fa-solid fa-umbrella me-1"></i><span th:text="${hour.popPercent}">20</span>%
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- METRICS GRID & 5-DAY FORECAST ROW -->
+        <div class="row g-4">
+            <!-- Weather Parameters Grid -->
+            <div class="col-lg-6">
+                <h5 class="fw-bold mb-3"><i class="fa-solid fa-chart-simple text-accent me-2"></i> Detailed Weather Parameters</h5>
+                <div class="row g-3">
+                    <!-- Wind -->
+                    <div class="col-6">
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span>Wind Speed</span>
+                                <i class="fa-solid fa-wind metric-icon"></i>
+                            </div>
+                            <div class="metric-value">
+                                <span th:if="${activeUnit == 'F'}" th:text="${weather.windSpeedMph}">9.0</span>
+                                <span th:unless="${activeUnit == 'F'}" th:text="${weather.windSpeedKmh}">14.5</span>
+                                <span class="fs-6 fw-normal text-muted" th:text="${activeUnit == 'F' ? 'mph' : 'km/h'}">km/h</span>
+                            </div>
+                            <div class="metric-footer">
+                                Direction: <strong class="text-white" th:text="${weather.windDirectionText}">SSW</strong> (<span th:text="${weather.windDegree}">210</span>°)
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Humidity -->
+                    <div class="col-6">
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span>Humidity</span>
+                                <i class="fa-solid fa-droplet metric-icon"></i>
+                            </div>
+                            <div class="metric-value">
+                                <span th:text="${weather.humidity}">78</span><span class="fs-6 fw-normal text-muted">%</span>
+                            </div>
+                            <div class="metric-footer">
+                                Dew Point: Comfort Level Good
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pressure -->
+                    <div class="col-6">
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span>Pressure</span>
+                                <i class="fa-solid fa-gauge-high metric-icon"></i>
+                            </div>
+                            <div class="metric-value">
+                                <span th:text="${weather.pressure}">1012</span> <span class="fs-6 fw-normal text-muted">hPa</span>
+                            </div>
+                            <div class="metric-footer">
+                                Barometric Status: Normal
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visibility -->
+                    <div class="col-6">
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span>Visibility</span>
+                                <i class="fa-solid fa-eye metric-icon"></i>
+                            </div>
+                            <div class="metric-value">
+                                <span th:text="${weather.visibilityKm}">9.0</span> <span class="fs-6 fw-normal text-muted">km</span>
+                            </div>
+                            <div class="metric-footer">
+                                Clear Horizon View
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cloudiness -->
+                    <div class="col-6">
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span>Cloud Coverage</span>
+                                <i class="fa-solid fa-cloud metric-icon"></i>
+                            </div>
+                            <div class="metric-value">
+                                <span th:text="${weather.cloudinessPercent}">75</span><span class="fs-6 fw-normal text-muted">%</span>
+                            </div>
+                            <div class="metric-footer">
+                                Overcast Sky Density
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Location Coordinates -->
+                    <div class="col-6">
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span>Coordinates</span>
+                                <i class="fa-solid fa-map-pin metric-icon"></i>
+                            </div>
+                            <div class="metric-value fs-5">
+                                <span th:text="${weather.latitude}">51.50</span>°, <span th:text="${weather.longitude}">-0.12</span>°
+                            </div>
+                            <div class="metric-footer">
+                                Global Positioning Grid
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5-Day Forecast Grid -->
+            <div class="col-lg-6">
+                <h5 class="fw-bold mb-3"><i class="fa-regular fa-calendar-days text-accent me-2"></i> 5-Day Forecast</h5>
+                <div class="d-flex flex-column gap-3">
+                    <div th:each="day : ${weather.dailyForecast}" class="forecast-card">
+                        <div class="d-flex align-items-center gap-3" style="min-width: 140px;">
+                            <i th:class="'fa-solid ' + ${day.fontAwesomeIcon} + ' fs-3 text-accent'"></i>
+                            <div>
+                                <div class="fw-bold" th:text="${day.dayOfWeek}">Tuesday</div>
+                                <div class="small text-muted" th:text="${day.shortDate}">Jul 28</div>
+                            </div>
+                        </div>
+
+                        <div class="text-capitalize small text-muted d-none d-md-block" th:text="${day.weatherDescription}">
+                            Light Rain
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2 fw-bold">
+                            <span class="text-white">
+                                <span th:if="${activeUnit == 'F'}" th:text="${day.maxTempF}">75</span>
+                                <span th:unless="${activeUnit == 'F'}" th:text="${day.maxTempC}">24</span>°
+                            </span>
+                            <span class="text-muted small">/</span>
+                            <span class="text-muted">
+                                <span th:if="${activeUnit == 'F'}" th:text="${day.minTempF}">62</span>
+                                <span th:unless="${activeUnit == 'F'}" th:text="${day.minTempC}">17</span>°
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer Fragment -->
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+
+<!-- Bootstrap 5 Bundle JS -->
+<script href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Custom Application Scripts -->
+<script th:src="@{/js/main.js}"></script>
+<script th:src="@{/js/weather-effects.js}"></script>
+<script th:src="@{/js/location-history.js}"></script>
+</body>
+</html>

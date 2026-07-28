@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="navbar">
+    <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
+        <div class="container-fluid max-width-container">
+            <!-- Brand Logo -->
+            <a class="brand-logo" th:href="@{/}">
+                <i class="fa-solid fa-cloud-sun-rain brand-icon"></i>
+                <span>SkyCast<span class="text-accent">Pro</span></span>
+            </a>
+
+            <!-- Mobile Toggle -->
+            <button class="navbar-toggler text-white border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+                <i class="fa-solid fa-bars fs-4"></i>
+            </button>
+
+            <div class="collapse navbar-collapse mt-2 mt-lg-0" id="navbarContent">
+                <!-- Search Box Center -->
+                <div class="search-container mx-auto my-2 my-lg-0">
+                    <form th:action="@{/weather}" method="get" class="d-flex position-relative">
+                        <input type="text" 
+                               id="city-search-input" 
+                               name="city" 
+                               class="form-control search-input" 
+                               placeholder="Search city (e.g. London, Tokyo)... [Press /]" 
+                               th:value="${activeCity}"
+                               autocomplete="off"
+                               required />
+                        <input type="hidden" name="unit" th:value="${activeUnit}" />
+                        <button type="submit" class="search-btn" title="Search">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </button>
+                    </form>
+                    <!-- Suggestions Dropdown -->
+                    <div id="suggestions-dropdown" class="suggestions-dropdown"></div>
+                </div>
+
+                <!-- Right Action Controls -->
+                <div class="d-flex align-items-center gap-2 justify-content-end">
+                    <!-- Location Auto-Detect -->
+                    <button id="btn-detect-location" class="btn-toggle-custom" title="Auto-detect Location">
+                        <i class="fa-solid fa-location-crosshairs"></i> <span class="d-none d-md-inline">Auto-Detect</span>
+                    </button>
+
+                    <!-- Unit Switcher -->
+                    <div class="btn-group" role="group">
+                        <button id="btn-unit-c" 
+                                type="button" 
+                                th:classappend="${activeUnit == 'C'} ? 'active' : ''" 
+                                class="btn-toggle-custom">°C</button>
+                        <button id="btn-unit-f" 
+                                type="button" 
+                                th:classappend="${activeUnit == 'F'} ? 'active' : ''" 
+                                class="btn-toggle-custom">°F</button>
+                    </div>
+
+                    <!-- Light / Dark Theme Toggle -->
+                    <button id="theme-toggle-btn" class="btn-toggle-custom" title="Toggle Theme">
+                        <i class="fa-solid fa-sun"></i>
+                    </button>
+
+                    <!-- Navigation Links -->
+                    <a th:href="@{/about}" class="btn-toggle-custom text-decoration-none">
+                        <i class="fa-solid fa-circle-info"></i> About
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+</div>
+</body>
+</html>
